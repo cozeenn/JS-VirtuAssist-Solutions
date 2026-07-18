@@ -26,6 +26,49 @@
     --shadow-soft: 0 20px 45px -25px rgba(18,32,46,0.35);
   }
 
+  /* ---------- Preloader ---------- */
+body.is-loading{ overflow:hidden; }
+
+#preloader{
+  position:fixed; inset:0; z-index:999;
+  background:var(--paper);
+  display:flex; align-items:center; justify-content:center;
+  transition:opacity .6s ease, visibility .6s ease;
+}
+#preloader.hide{
+  opacity:0; visibility:hidden; pointer-events:none;
+}
+.preloader-inner{
+  display:flex; flex-direction:column; align-items:center; gap:22px;
+}
+.preloader-logo{
+  width:72px; height:72px; object-fit:contain;
+  animation:preloaderPulse 1.6s ease-in-out infinite;
+}
+.preloader-bar{
+  width:160px; height:2px;
+  background:var(--line);
+  overflow:hidden;
+  position:relative;
+}
+.preloader-bar span{
+  position:absolute; top:0; left:0; height:100%; width:40%;
+  background:linear-gradient(90deg, var(--gold-deep), var(--gold));
+  animation:preloaderSlide 1.3s ease-in-out infinite;
+}
+@keyframes preloaderPulse{
+  0%,100%{ transform:scale(1); opacity:1; }
+  50%{ transform:scale(0.92); opacity:0.75; }
+}
+@keyframes preloaderSlide{
+  0%{ left:-40%; }
+  100%{ left:100%; }
+}
+@media (prefers-reduced-motion: reduce){
+  .preloader-logo{ animation:none; }
+  .preloader-bar span{ animation:none; left:0; width:100%; }
+}
+
   *{box-sizing:border-box;}
   html{scroll-behavior:smooth;}
   body{
@@ -537,9 +580,68 @@
     .hero .wrap{ grid-template-columns:1fr; }
     .signature{ height:380px; margin-top:20px; }
   }
+
+/* ---------- Custom Cursor ---------- */
+@media (pointer: fine) {
+  *, *::before, *::after{
+    cursor:none !important;
+  }
+}
+
+.cursor-dot, .cursor-ring{
+  position:fixed;
+  top:0; left:0;
+  pointer-events:none;
+  z-index:999999;
+  border-radius:50%;
+  transform:translate(-50%,-50%);
+  will-change:transform;
+}
+
+.cursor-dot{
+  width:10px; height:10px;
+  background:var(--gold);
+  box-shadow:0 0 0 2px #ffffff, 0 0 0 3px var(--ink);
+  opacity:0;
+  transition:opacity .3s ease, transform .15s ease;
+}
+
+.cursor-ring{
+  width:34px; height:34px;
+  border:1.5px solid #ffffff;
+  box-shadow:0 0 0 1px var(--ink);
+  opacity:0;
+  transition:width .3s ease, height .3s ease, opacity .3s ease;
+}
+
+.cursor-dot.visible, .cursor-ring.visible{ opacity:1; }
+.cursor-ring.visible{ opacity:0.8; }
+
+.cursor-ring.hover{
+  width:56px; height:56px;
+  border-color:var(--gold-deep);
+  opacity:1;
+}
+.cursor-dot.hover{ opacity:0; }
+
+@media (pointer: coarse){
+  .cursor-dot, .cursor-ring{ display:none; }
+}
 </style>
 </head>
 <body>
+  
+  <body class="is-loading">
+
+<div id="preloader" aria-hidden="true">
+  <div class="preloader-inner">
+    <img src="images/jsvirtuassist logo.png" alt="" class="preloader-logo">
+    <div class="preloader-bar"><span></span></div>
+  </div>
+</div>
+
+<div class="cursor-dot" aria-hidden="true"></div>
+<div class="cursor-ring" aria-hidden="true"></div>
 
 <header id="site-header">
   <nav class="nav">
@@ -578,9 +680,9 @@
       </div>
 
       <div class="signature reveal" aria-hidden="true">
-        <div class="chaos-card c1"><span class="tag">Inbox</span>147 unread · 3 need replies today</div>
-        <div class="chaos-card c2"><span class="tag">Calendar</span>Double-booked 2pm Thursday</div>
-        <div class="chaos-card c3"><span class="tag">Invoices</span>4 overdue follow-ups</div>
+        <div class="chaos-card c1"><span class="tag">Overwhelmed</span>Too many tasks, not enough hours in a day.</div>
+        <div class="chaos-card c2"><span class="tag">Inconsistent</span>Social media is irregular or neglected.</div>
+        <div class="chaos-card c3"><span class="tag">Falling Behind</span>Leads not followed up, invoices delayed, opportunities lost. </div>
         <div class="handoff-arrow">
           <svg viewBox="0 0 70 70" fill="none">
             <path d="M6 35 H58 M42 20 L58 35 L42 50" stroke="#C6963A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -588,9 +690,10 @@
         </div>
         <div class="order-panel">
           <div class="eyebrow">Handled by JS</div>
-          <div class="order-item"><span class="check"></span> Inbox cleared &amp; triaged</div>
-          <div class="order-item"><span class="check"></span> Calendar conflict resolved</div>
-          <div class="order-item"><span class="check"></span> Invoices sent &amp; tracked</div>
+          <div class="order-item"><span class="check"></span> Administrative Tasks Managed</div>
+          <div class="order-item"><span class="check"></span> Social Media Maintained</div>
+          <div class="order-item"><span class="check"></span> CRM Data Organized</div>
+          <div class="order-item"><span class="check"></span> Invoices & Expenses Tracked</div>
         </div>
       </div>
     </div>
@@ -925,6 +1028,114 @@
     formMsg.classList.add('show');
     form.reset();
   });
+
+  // Preloader
+window.addEventListener('load', () => {
+  const preloader = document.getElementById('preloader');
+  setTimeout(() => {
+    preloader.classList.add('hide');
+    document.body.classList.remove('is-loading');
+  }, 400);
+});
+
+// Smooth, slower scrolling (desktop mouse/trackpad wheel)
+(function(){
+  const speed = 1;   // lower = slower distance per wheel tick
+  const ease  = 0.50;  // lower = smoother / more gradual catch-up
+
+  let current = window.scrollY;
+  let target  = window.scrollY;
+  let ticking = false;
+
+  function clamp(val){
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    return Math.max(0, Math.min(val, max));
+  }
+
+  function onWheel(e){
+    e.preventDefault();
+    target = clamp(target + e.deltaY * speed);
+    if(!ticking){
+      ticking = true;
+      requestAnimationFrame(animate);
+    }
+  }
+
+  function animate(){
+    current += (target - current) * ease;
+    if(Math.abs(target - current) < 0.5){
+      current = target;
+      window.scrollTo(0, current);
+      ticking = false;
+      return;
+    }
+    window.scrollTo(0, current);
+    requestAnimationFrame(animate);
+  }
+
+  // Stay in sync if the user scrolls another way (keyboard, scrollbar drag, anchor links)
+  window.addEventListener('scroll', () => {
+    if(!ticking){
+      current = window.scrollY;
+      target = window.scrollY;
+    }
+  });
+
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hasFinePointer = window.matchMedia('(pointer: fine)').matches;
+
+  if(!prefersReducedMotion && hasFinePointer){
+    window.addEventListener('wheel', onWheel, { passive:false });
+  }
+})();
+
+// Custom cursor
+(function(){
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const hasFinePointer = window.matchMedia('(pointer: fine)').matches;
+  if(prefersReducedMotion || !hasFinePointer) return;
+
+  const dot  = document.querySelector('.cursor-dot');
+  const ring = document.querySelector('.cursor-ring');
+
+  let mouseX = 0, mouseY = 0;
+  let ringX = 0, ringY = 0;
+  const ease = 0.16;
+
+  window.addEventListener('mousemove', (e) => {
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+    dot.style.transform = `translate(${mouseX}px, ${mouseY}px) translate(-50%,-50%)`;
+    dot.classList.add('visible');
+    ring.classList.add('visible');
+  });
+
+  window.addEventListener('mouseleave', () => {
+    dot.classList.remove('visible');
+    ring.classList.remove('visible');
+  });
+
+  function animateRing(){
+    ringX += (mouseX - ringX) * ease;
+    ringY += (mouseY - ringY) * ease;
+    ring.style.transform = `translate(${ringX}px, ${ringY}px) translate(-50%,-50%)`;
+    requestAnimationFrame(animateRing);
+  }
+  animateRing();
+
+  const hoverTargets = 'a, button, .btn, input, textarea, select, .service-card, .test-card, .founder-card';
+  document.querySelectorAll(hoverTargets).forEach(el => {
+    el.addEventListener('mouseenter', () => {
+      ring.classList.add('hover');
+      dot.classList.add('hover');
+    });
+    el.addEventListener('mouseleave', () => {
+      ring.classList.remove('hover');
+      dot.classList.remove('hover');
+    });
+  });
+})();
+
 </script>
 
 </body>
